@@ -4,6 +4,14 @@ Cybersecurity DS project by **Mahdi Ghozzi & Amal Karaoud** (December 2026).
 
 In 2024 the threat actor **UNC5537** logged in to about 165 organisations' Snowflake accounts. It used passwords stolen by infostealer malware, and the accounts had no MFA and no network policy. The actor then ran `SHOW TABLES → CREATE TEMPORARY STAGE → COPY INTO → GET` to steal their data. This project documents the attack and shows how it is **reconstructed and detected from Snowflake's authentication and query logs**.
 
+### 🔎 [Open the interactive forensic dashboard](https://kash-talel.github.io/snowflake/)
+
+Click any sign-in to follow the join `LOGIN_HISTORY → SESSIONS → QUERY_HISTORY`, then flip **Enforce MFA** and **Network policy** to watch the attacker's logins get rejected and the stolen rows drop to zero ([open it with both switches on](https://kash-talel.github.io/snowflake/#mfa,net)).
+
+<p align="center">
+  <a href="https://kash-talel.github.io/snowflake/"><img src="docs/img/dashboard.png" alt="Interactive dashboard: KPI tiles (4 days 6 hours exposure, 8,990,039 rows unloaded, 24 files exfiltrated), what-if switches for MFA and network policy, and a chart of every sign-in by day and hour where the attacker's two night-time logins stand out" width="100%"></a>
+</p>
+
 <p align="center">
   <img src="demo_output/demo.gif" alt="Terminal recording of python run_demo.py: detection findings, SQL hunts, the reconstructed attack timeline and the policy matrix where MFA and a network policy reject the attacker's sign-ins" width="100%">
   <br><sub>A real run of <code>python run_demo.py</code> (31 s). Re-record it with <code>python tools/record_demo.py</code>.</sub>
@@ -14,11 +22,12 @@ In 2024 the threat actor **UNC5537** logged in to about 165 organisations' Snowf
 | Report (Markdown + PDF) | [`report/report.md`](report/report.md), [`report/report.pdf`](report/report.pdf) |
 | 10-minute presentation (11 slides + speaker notes) | [`presentation/snowflake_unc5537.pptx`](presentation/snowflake_unc5537.pptx), notes also in [`presentation/speaker_notes.md`](presentation/speaker_notes.md) |
 | Detection / forensics demo | [`lab/`](lab), [`detection/`](detection), [`run_demo.py`](run_demo.py) |
+| Interactive dashboard (GitHub Pages) | [https://kash-talel.github.io/snowflake/](https://kash-talel.github.io/snowflake/), source [`docs/index.html`](docs/index.html) |
 | Saved demo output (fallback for class) | [`demo_output/demo_run.txt`](demo_output/demo_run.txt), recording [`demo_output/demo.gif`](demo_output/demo.gif) |
 
 ## The report at a glance
 
-> **Read it:** [`report/report.pdf`](report/report.pdf) (7 pages) or [`report/report.md`](report/report.md)
+> **Read it:** [`report/report.pdf`](report/report.pdf) (9 pages, 3 figures) or [`report/report.md`](report/report.md)
 
 **The attack chain, mapped to MITRE ATT&CK**
 
@@ -59,7 +68,7 @@ timeline
 * **In our lab** the rules rebuild the full timeline (4 days 6 h of exposure, 8,990,039 rows unloaded), and **MFA or a network policy alone rejects the same sign-ins**.
 
 <p align="center">
-  <a href="report/report.pdf"><img src="docs/img/report_pages.png" alt="Pages 1, 3 and 5 of the report: summary and incident context, the attacker's SQL and the ATT&CK mapping, and the lab results" width="100%"></a>
+  <a href="report/report.pdf"><img src="docs/img/report_pages.png" alt="Pages 1, 3 and 7 of the report: summary and incident context, the attack-chain figure, and the chart of every lab sign-in by day and hour" width="100%"></a>
 </p>
 
 ## The presentation
@@ -107,7 +116,7 @@ For a **real** Snowflake account, the equivalent hunting queries and the mitigat
 
 ```bash
 pip install pytest
-python -m pytest           # 39 tests
+python -m pytest           # 44 tests
 ```
 
 The tests check that each rule fires on the attacker's rows and stays quiet on the look-alike benign activity: a travelling analyst with MFA, a small legitimate temp-stage export, a scheduled unload. They also check that the timeline phases come out in the right order, that the SQL hunts agree with the Python rules, and that the policies reject the attacker while keeping legitimate users working. Finally, they check that the committed logs and `demo_output/demo_run.txt` match a fresh run, and that no code in the repo can open a network connection.
@@ -119,6 +128,8 @@ pip install reportlab && python report/build_pdf.py          # report/report.pdf
 cd presentation && npm install && node build_deck.js          # snowflake_unc5537.pptx
 pip install pillow && python tools/record_demo.py             # demo_output/demo.gif (terminal recording)
 python tools/build_previews.py                                 # docs/img/*.png (README previews)
+pip install matplotlib && python tools/build_figures.py       # report/figures/*.png (then rebuild the PDF)
+python tools/build_dashboard.py                                # docs/index.html (interactive dashboard)
 ```
 
 ## Scope and safety
@@ -128,13 +139,13 @@ This is a **descriptive and defensive** project. The attacker's actions exist on
 ## Repository layout
 
 ```
-report/          report.md, report.pdf, build_pdf.py
+report/          report.md, report.pdf, build_pdf.py, figures/
 presentation/    snowflake_unc5537.pptx, speaker_notes.md, build_deck.js (+ apply_theme.js)
 lab/             generate_logs.py, data/*.jsonl, policy_sim.py, policies/*.json
 detection/       logs.py (load + join), rules.py (SF-01..05), timeline.py, hunt_sql.py, cli.py
                  sql/sqlite/ (demo hunts), sql/snowflake/ (production hunts + mitigations)
-tools/           record_demo.py (terminal recording), build_previews.py + render_slides.py (README previews)
-docs/img/        report and slide preview images
+tools/           record_demo.py, build_figures.py, build_dashboard.py (+ template), build_previews.py, render_slides.py
+docs/            index.html (interactive dashboard, GitHub Pages), img/ (README previews)
 tests/           pytest suite
 demo_output/     demo_run.txt (captured terminal output), demo.gif (recording)
 run_demo.py      one-command demo

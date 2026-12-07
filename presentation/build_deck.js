@@ -399,7 +399,7 @@ pres.addSection({ title: "Detection" });
   text(s, "run", [
     { text: "Run it: ", options: { bold: true } },
     { text: "python run_demo.py", options: { fontFace: MONO, color: HEX.accent1, bold: true } },
-    { text: "    39 automated tests; SQL versions for a real account in detection/sql/snowflake/" },
+    { text: "    44 tests  |  live dashboard: kash-talel.github.io/snowflake" },
   ], { x: M + 2.95, y: 6.18, w: CW - 2.95, h: 0.35, fontSize: 14, color: C.text2 });
   s.addNotes(
     "To practise the investigation we built a small simulated Snowflake account: 171 sign-ins, 813 queries, six users over thirty days. " +
@@ -531,9 +531,11 @@ pres.addSection({ title: "Defense" });
   text(s, "questions", "Questions?", { x: M + 9.15, y: 1.85, w: CW - 9.4, h: 0.8, fontSize: 36, bold: true,
     color: C.background1, fontFace: THEME.headFontFace });
   text(s, "repo pointer", [
-    { text: "Report, slides, lab and tests in the project repository.", options: { breakLine: true } },
+    { text: "Try the dashboard:", options: { breakLine: true } },
+    { text: "kash-talel.github.io/snowflake", options: { bold: true, color: HEX.lt1, breakLine: true,
+      hyperlink: { url: "https://kash-talel.github.io/snowflake/" } } },
     { text: " ", options: { breakLine: true } },
-    { text: "python run_demo.py", options: { fontFace: MONO, bold: true, color: HEX.lt1 } },
+    { text: "Report, slides, lab and tests: github.com/kash-talel/snowflake", options: {} },
   ], { x: M + 9.15, y: 2.85, w: CW - 9.4, h: 1.6, fontSize: 14, color: C.accent6 });
   text(s, "sources", "Sources: Mandiant UNC5537 report (10 Jun 2024); Snowflake notice and IOCs (May to Jun 2024); CISA alert (3 Jun 2024); Snowflake MFA rollout docs.",
     { x: M + 9.15, y: 4.6, w: CW - 9.4, h: 1.5, fontSize: 11, italic: true, color: C.accent6 });

@@ -31,6 +31,10 @@ The data taken was very sensitive: ticketing and payment-related records (Ticket
 
 ## 2. Timeline of the real incident
 
+![Timeline of the real incident](figures/fig2_incident_timeline.png)
+
+*Figure 1. From the oldest stolen credential (2020) to guilty pleas and mandatory MFA (2025 to 2026). Sequence of events, not to scale.*
+
 | Date | Event | Source |
 |---|---|---|
 | Nov 2020 onwards | Infostealer infections (VIDAR, RISEPRO, REDLINE, RACOON STEALER, LUMMA, METASTEALER) harvest Snowflake credentials from personal and contractor machines. The oldest credential used dates to Nov 2020. | Mandiant |
@@ -59,6 +63,10 @@ The intrusion did not use a software exploit. It was **credential misuse at scal
 4. **No network policy.** The accounts had **no IP allow-list**. Sign-ins from commercial VPN exits (Mullvad and Private Internet Access, per Mandiant) and rented VPS hosts were accepted like any other.
 
 Once signed in, UNC5537 ran its own reconnaissance utility, which Mandiant tracks as **FROSTBITE**. Its .NET and Java versions identify themselves to Snowflake with the client application name **`rapeflake`**. FROSTBITE collects the current user, role, IP address, session and organisation name and lists accessible objects. For bulk queries and exports the group also used **DBeaver Ultimate**, a legitimate database tool, from **Windows Server 2022** hosts. Snowflake listed both client strings as IOCs.
+
+![Attack chain](figures/fig1_attack_flow.png)
+
+*Figure 2. The attack chain with its ATT&CK techniques. The first two steps happen outside Snowflake; from the password-only sign-in onwards, every step is recorded in the victim's audit logs.*
 
 ### 3.1 The attacker's SQL, step by step
 
@@ -166,6 +174,10 @@ Exposure window     : 4 days 6 h
 Data unloaded       : 8,990,039 rows from 3 tables (CUSTOMERS, ORDERS, LOYALTY_MEMBERS)
 Files retrieved     : 24 compressed CSV files via GET
 ```
+
+![Sign-ins by day and hour](figures/fig3_signins.png)
+
+*Figure 3. Every sign-in in the lab logs, by day and time of day. Normal activity forms regular bands inside business hours. The two flagged password-only logins stand out at 03:12 on a Sunday and 22:47 on a Monday. After containment on 18 April, the attacker's return attempts are rejected by the network policy.*
 
 Finally, `lab/policy_sim.py` replays the attacker's two *recorded* sign-ins against four configurations: as breached, MFA only, network policy only, and both. Under the April 2024 configuration both succeed. With **MFA alone** they fail, because a stolen password cannot complete the second factor. With a **network policy alone** they fail with error `390422`. With **both**, they fail at the network layer before credentials are even checked. Legitimate corporate users keep working. The travelling analyst is also blocked by the network policy, an honest trade-off that organisations handle with VPN/ZTNA egress or SSO.
 
