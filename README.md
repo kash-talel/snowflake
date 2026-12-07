@@ -16,6 +16,61 @@ In 2024 the threat actor **UNC5537** logged in to about 165 organisations' Snowf
 | Detection / forensics demo | [`lab/`](lab), [`detection/`](detection), [`run_demo.py`](run_demo.py) |
 | Saved demo output (fallback for class) | [`demo_output/demo_run.txt`](demo_output/demo_run.txt), recording [`demo_output/demo.gif`](demo_output/demo.gif) |
 
+## The report at a glance
+
+> **Read it:** [`report/report.pdf`](report/report.pdf) (7 pages) or [`report/report.md`](report/report.md)
+
+**The attack chain, mapped to MITRE ATT&CK**
+
+```mermaid
+flowchart LR
+    A["Infostealer on a<br/>contractor PC<br/><i>T1555.003</i>"] --> B["Credential dump<br/>sold / shared"]
+    B --> C["Password-only login<br/>no MFA, no network policy<br/><i>T1078.004</i>"]
+    C --> D["FROSTBITE recon<br/>'rapeflake'<br/><i>T1033 · T1087.004</i>"]
+    D --> E["SHOW TABLES<br/>SELECT * LIMIT 10<br/><i>T1213</i>"]
+    E --> F["CREATE TEMP STAGE<br/>COPY INTO @stage<br/><i>T1074.002 · T1560</i>"]
+    F --> G["GET @stage<br/>to attacker host<br/><i>T1567</i>"]
+    G --> H["Extortion<br/><i>T1657</i>"]
+    classDef hot fill:#FBE9EC,stroke:#C8102E,color:#0B1F2E
+    classDef base fill:#EAF2F6,stroke:#1F6F8B,color:#0B1F2E
+    class A,B,C,D,E,H base
+    class F,G hot
+```
+
+**What happened**
+
+```mermaid
+timeline
+    title Snowflake / UNC5537
+    Nov 2020   : Oldest infostealer credential later used
+    Apr 2024   : Activity begins mid-April : AT&T data taken 14-25 Apr
+    May 2024   : 23 May Snowflake becomes aware
+    Jun 2024   : 2 Jun joint notice + IOCs : 3 Jun CISA alert : 10 Jun Mandiant names UNC5537 (~165 orgs)
+    Jul 2024   : AT&T discloses (8-K)
+    Nov 2024   : Moucka and Binns indicted
+    2025-2026  : Guilty pleas : Snowflake makes MFA mandatory
+```
+
+**Key findings**
+
+* **No exploit, just passwords.** At least 79.7 % of the accounts used had credentials already exposed by infostealers, some stolen in 2020. Snowflake itself had no vulnerability.
+* **Three missing controls:** no MFA, no credential rotation, no network allow-list.
+* **The whole attack is in the logs.** Joining `LOGIN_HISTORY → SESSIONS → QUERY_HISTORY` reveals the client fingerprint (`rapeflake`, DBeaver Ultimate), the password-only factors, the new IPs and the `TEMP STAGE → COPY INTO → GET` pattern.
+* **In our lab** the rules rebuild the full timeline (4 days 6 h of exposure, 8,990,039 rows unloaded), and **MFA or a network policy alone rejects the same sign-ins**.
+
+<p align="center">
+  <a href="report/report.pdf"><img src="docs/img/report_pages.png" alt="Pages 1, 3 and 5 of the report: summary and incident context, the attacker's SQL and the ATT&CK mapping, and the lab results" width="100%"></a>
+</p>
+
+## The presentation
+
+> **Open it:** [`presentation/snowflake_unc5537.pptx`](presentation/snowflake_unc5537.pptx), 11 slides for 10 minutes, with speaker notes (also in [`speaker_notes.md`](presentation/speaker_notes.md))
+
+<p align="center">
+  <a href="presentation/snowflake_unc5537.pptx"><img src="docs/img/slides.png" alt="All 11 slides: title, key numbers, timeline, initial access, attack chain with ATT&CK, the attacker's SQL, the log views, lab detection results, the rebuilt timeline, the policy matrix, and lessons learned" width="100%"></a>
+  <br><sub>Preview rendered by <code>tools/render_slides.py</code>; fonts may differ slightly from PowerPoint.</sub>
+</p>
+
 ## Run the whole demo (one command)
 
 Requires Python 3.10+. The demo uses only the standard library.
@@ -63,6 +118,7 @@ The tests check that each rule fires on the attacker's rows and stays quiet on t
 pip install reportlab && python report/build_pdf.py          # report/report.pdf from report.md
 cd presentation && npm install && node build_deck.js          # snowflake_unc5537.pptx
 pip install pillow && python tools/record_demo.py             # demo_output/demo.gif (terminal recording)
+python tools/build_previews.py                                 # docs/img/*.png (README previews)
 ```
 
 ## Scope and safety
@@ -77,7 +133,8 @@ presentation/    snowflake_unc5537.pptx, speaker_notes.md, build_deck.js (+ appl
 lab/             generate_logs.py, data/*.jsonl, policy_sim.py, policies/*.json
 detection/       logs.py (load + join), rules.py (SF-01..05), timeline.py, hunt_sql.py, cli.py
                  sql/sqlite/ (demo hunts), sql/snowflake/ (production hunts + mitigations)
-tools/           record_demo.py (renders the terminal recording)
+tools/           record_demo.py (terminal recording), build_previews.py + render_slides.py (README previews)
+docs/img/        report and slide preview images
 tests/           pytest suite
 demo_output/     demo_run.txt (captured terminal output), demo.gif (recording)
 run_demo.py      one-command demo
