@@ -86,3 +86,11 @@ def test_code_stays_on_the_analysis_side():
         if "node_modules" in path.parts or path.name.startswith("test_"):
             continue
         assert not banned.search(path.read_text("utf-8")), path
+
+
+def test_readme_embeds_existing_recording():
+    readme = (ROOT / "README.md").read_text("utf-8")
+    assert 'src="demo_output/demo.gif"' in readme
+    gif = ROOT / "demo_output" / "demo.gif"
+    assert gif.exists() and gif.read_bytes()[:6] in (b"GIF87a", b"GIF89a")
+    assert gif.stat().st_size < 10_000_000   # GitHub renders README images up to 10 MB

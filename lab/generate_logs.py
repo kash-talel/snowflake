@@ -410,9 +410,14 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--seed", type=int, default=SEED)
     args = ap.parse_args(argv)
     paths = write(generate(args.seed), args.out)
+    root = Path(__file__).resolve().parent.parent
     for name, path in paths.items():
         n = sum(1 for _ in path.open(encoding="utf-8"))
-        print(f"  wrote {n:>5} rows  {name.upper():<14} -> {path.as_posix()}")
+        try:  # print repo-relative paths: no local user names in saved output
+            shown = path.resolve().relative_to(root).as_posix()
+        except ValueError:
+            shown = path.name
+        print(f"  wrote {n:>5} rows  {name.upper():<14} -> {shown}")
 
 
 if __name__ == "__main__":
