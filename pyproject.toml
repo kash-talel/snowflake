@@ -7,7 +7,7 @@ authors = [{ name = "Mahdi Ghozzi" }, { name = "Amal Karaoud" }]
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
-docs = ["reportlab>=4"]
+docs = ["reportlab>=4", "pillow>=10"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

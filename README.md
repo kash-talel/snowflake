@@ -4,12 +4,17 @@ Cybersecurity DS project by **Mahdi Ghozzi & Amal Karaoud** (December 2026).
 
 In 2024 the threat actor **UNC5537** logged in to about 165 organisations' Snowflake accounts. It used passwords stolen by infostealer malware, and the accounts had no MFA and no network policy. The actor then ran `SHOW TABLES → CREATE TEMPORARY STAGE → COPY INTO → GET` to steal their data. This project documents the attack and shows how it is **reconstructed and detected from Snowflake's authentication and query logs**.
 
+<p align="center">
+  <img src="demo_output/demo.gif" alt="Terminal recording of python run_demo.py: detection findings, SQL hunts, the reconstructed attack timeline and the policy matrix where MFA and a network policy reject the attacker's sign-ins" width="100%">
+  <br><sub>A real run of <code>python run_demo.py</code> (31 s). Re-record it with <code>python tools/record_demo.py</code>.</sub>
+</p>
+
 | Deliverable | Where |
 |---|---|
 | Report (Markdown + PDF) | [`report/report.md`](report/report.md), [`report/report.pdf`](report/report.pdf) |
 | 10-minute presentation (11 slides + speaker notes) | [`presentation/snowflake_unc5537.pptx`](presentation/snowflake_unc5537.pptx), notes also in [`presentation/speaker_notes.md`](presentation/speaker_notes.md) |
 | Detection / forensics demo | [`lab/`](lab), [`detection/`](detection), [`run_demo.py`](run_demo.py) |
-| Saved demo output (fallback for class) | [`demo_output/demo_run.txt`](demo_output/demo_run.txt) |
+| Saved demo output (fallback for class) | [`demo_output/demo_run.txt`](demo_output/demo_run.txt), recording [`demo_output/demo.gif`](demo_output/demo.gif) |
 
 ## Run the whole demo (one command)
 
@@ -57,6 +62,7 @@ The tests check that each rule fires on the attacker's rows and stays quiet on t
 ```bash
 pip install reportlab && python report/build_pdf.py          # report/report.pdf from report.md
 cd presentation && npm install && node build_deck.js          # snowflake_unc5537.pptx
+pip install pillow && python tools/record_demo.py             # demo_output/demo.gif (terminal recording)
 ```
 
 ## Scope and safety
@@ -71,8 +77,9 @@ presentation/    snowflake_unc5537.pptx, speaker_notes.md, build_deck.js (+ appl
 lab/             generate_logs.py, data/*.jsonl, policy_sim.py, policies/*.json
 detection/       logs.py (load + join), rules.py (SF-01..05), timeline.py, hunt_sql.py, cli.py
                  sql/sqlite/ (demo hunts), sql/snowflake/ (production hunts + mitigations)
+tools/           record_demo.py (renders the terminal recording)
 tests/           pytest suite
-demo_output/     demo_run.txt (captured terminal output)
+demo_output/     demo_run.txt (captured terminal output), demo.gif (recording)
 run_demo.py      one-command demo
 ```
 

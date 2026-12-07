@@ -7,9 +7,9 @@ Synthetic logs, fictional account EXAMPLECO. Read-only analysis, no live systems
 ==============================================================================
 STEP 1/5  Build the simulated environment (synthetic audit logs)
 ==============================================================================
-  wrote   171 rows  LOGIN_HISTORY  -> C:/Users/kash_talel/orca/workspaces/snowflake/lionfish/lab/data/login_history.jsonl
-  wrote   167 rows  SESSIONS       -> C:/Users/kash_talel/orca/workspaces/snowflake/lionfish/lab/data/sessions.jsonl
-  wrote   813 rows  QUERY_HISTORY  -> C:/Users/kash_talel/orca/workspaces/snowflake/lionfish/lab/data/query_history.jsonl
+  wrote   171 rows  LOGIN_HISTORY  -> lab/data/login_history.jsonl
+  wrote   167 rows  SESSIONS       -> lab/data/sessions.jsonl
+  wrote   813 rows  QUERY_HISTORY  -> lab/data/query_history.jsonl
   171 logins, 167 sessions, 813 queries, 6 users, 30 days. Attacker rows are log entries only.
 
 ==============================================================================
