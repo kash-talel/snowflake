@@ -1,0 +1,7 @@
+{
+  "name": "snowflake-unc5537-deck",
+  "private": true,
+  "description": "Builds snowflake_unc5537.pptx (node build_deck.js)",
+  "scripts": { "build": "node build_deck.js" },
+  "dependencies": { "pptxgenjs": "^3.12.0" }
+}
