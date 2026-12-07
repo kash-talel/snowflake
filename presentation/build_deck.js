@@ -399,7 +399,7 @@ pres.addSection({ title: "Detection" });
   text(s, "run", [
     { text: "Run it: ", options: { bold: true } },
     { text: "python run_demo.py", options: { fontFace: MONO, color: HEX.accent1, bold: true } },
-    { text: "    44 tests  |  live dashboard: kash-talel.github.io/snowflake" },
+    { text: "    45 tests  |  live dashboard: kash-talel.github.io/snowflake" },
   ], { x: M + 2.95, y: 6.18, w: CW - 2.95, h: 0.35, fontSize: 14, color: C.text2 });
   s.addNotes(
     "To practise the investigation we built a small simulated Snowflake account: 171 sign-ins, 813 queries, six users over thirty days. " +

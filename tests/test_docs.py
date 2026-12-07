@@ -51,3 +51,22 @@ def test_report_figures_exist():
     assert len(figs) == 3
     for f in figs:
         assert (ROOT / "report" / f).exists(), f
+
+
+def test_no_local_paths_in_published_files():
+    """Nothing we publish may contain the author's machine paths. Paths in the
+    synthetic logs (fictional victims' GET targets) are allowed by name."""
+    import subprocess
+
+    allowed = {"administrator", "rchen"}
+    pattern = re.compile(r"(?:[A-Za-z]:[/\]+Users[/\]+|/home/|/Users/)([A-Za-z0-9_.~-]+)", re.I)
+    files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    leaks = []
+    for f in files:
+        p = ROOT / f
+        if p.suffix.lower() in {".png", ".gif", ".pptx", ".pdf"} or not p.is_file():
+            continue
+        for m in pattern.finditer(p.read_text("utf-8", errors="ignore")):
+            if m.group(1).lower() not in allowed:
+                leaks.append(f"{f}: {m.group(0)}")
+    assert not leaks, leaks

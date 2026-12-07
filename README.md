@@ -116,7 +116,7 @@ For a **real** Snowflake account, the equivalent hunting queries and the mitigat
 
 ```bash
 pip install pytest
-python -m pytest           # 44 tests
+python -m pytest           # 45 tests
 ```
 
 The tests check that each rule fires on the attacker's rows and stays quiet on the look-alike benign activity: a travelling analyst with MFA, a small legitimate temp-stage export, a scheduled unload. They also check that the timeline phases come out in the right order, that the SQL hunts agree with the Python rules, and that the policies reject the attacker while keeping legitimate users working. Finally, they check that the committed logs and `demo_output/demo_run.txt` match a fresh run, and that no code in the repo can open a network connection.
