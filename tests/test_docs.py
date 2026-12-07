@@ -59,7 +59,7 @@ def test_no_local_paths_in_published_files():
     import subprocess
 
     allowed = {"administrator", "rchen"}
-    pattern = re.compile(r"(?:[A-Za-z]:[/\]+Users[/\]+|/home/|/Users/)([A-Za-z0-9_.~-]+)", re.I)
+    pattern = re.compile(r"(?:[A-Za-z]:[/\\]+Users[/\\]+|/home/|/Users/)([A-Za-z0-9_.~-]+)", re.I)
     files = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
     leaks = []
     for f in files:
