@@ -19,7 +19,8 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import (KeepTogether, ListFlowable, ListItem, Paragraph, Preformatted,
+from reportlab.lib.utils import ImageReader
+from reportlab.platypus import (Image, KeepTogether, ListFlowable, ListItem, Paragraph, Preformatted,
                                 SimpleDocTemplate, Spacer, Table, TableStyle)
 
 HERE = Path(__file__).resolve().parent
@@ -151,6 +152,15 @@ def parse(md: str, width: float) -> list:
             story += [code_block(lines[i + 1:j], width), Spacer(1, 8)]
             i = j + 1
             continue
+        m_img = re.match(r"^!\[([^\]]*)\]\(([^)]+)\)\s*$", ln)
+        if m_img:
+            path = (SRC.parent / m_img.group(2)).resolve()
+            iw, ih = ImageReader(str(path)).getSize()
+            img = Image(str(path), width=width, height=width * ih / iw)
+            img.hAlign = "CENTER"
+            story += [Spacer(1, 4), img, Spacer(1, 2)]
+            i += 1
+            continue
         if ln.startswith("|"):
             j = i
             while j < len(lines) and lines[j].startswith("|"):
@@ -215,7 +225,10 @@ def parse(md: str, width: float) -> list:
     k = 0
     while k < len(story):
         f = story[k]
-        if isinstance(f, Paragraph) and f.style.name in ("h2", "h3") and k + 1 < len(story):
+        if isinstance(f, Image) and k + 2 < len(story):
+            out.append(KeepTogether([f, story[k + 1], story[k + 2]]))
+            k += 3
+        elif isinstance(f, Paragraph) and f.style.name in ("h2", "h3") and k + 1 < len(story):
             out.append(KeepTogether([f, story[k + 1]]))
             k += 2
         else:

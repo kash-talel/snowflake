@@ -21,7 +21,7 @@ from render_slides import render  # noqa: E402
 
 IMG = ROOT / "docs" / "img"
 BACKDROP = "#E7EEF2"
-REPORT_PAGES = (1, 3, 5)  # summary, attacker SQL + ATT&CK, lab results
+REPORT_PAGES = (1, 3, 7)  # summary, attack-chain figure, sign-in chart
 
 
 def shadowed(img: Image.Image, pad: int = 18) -> Image.Image:
