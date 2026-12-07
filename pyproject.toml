@@ -1,0 +1,15 @@
+[project]
+name = "snowflake-unc5537-forensics"
+version = "1.0.0"
+description = "Forensic reconstruction and detection of the 2024 Snowflake customer-data theft (UNC5537). Classroom project."
+requires-python = ">=3.10"
+authors = [{ name = "Mahdi Ghozzi" }, { name = "Amal Karaoud" }]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+docs = ["reportlab>=4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
