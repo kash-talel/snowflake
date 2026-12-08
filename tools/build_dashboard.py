@@ -26,6 +26,17 @@ POLICIES = {"as_breached": (False, False), "mfa_only": (True, False),
             "network_only": (False, True), "hardened": (True, True)}
 
 
+def timeline_event(e, qindex: dict, lindex: dict) -> dict:
+    """One reconstructed event, with what the replay needs: rows unloaded, files
+    retrieved, and the sign-in it belongs to (to light it up on the chart)."""
+    q = qindex.get((e.user, e.time)) if e.source == "QUERY_HISTORY" else None
+    return {"t": e.time.isoformat(), "phase": e.phase, "tech": e.technique, "src": e.source,
+            "user": e.user, "ip": e.ip, "text": e.text,
+            "unl": q["ROWS_UNLOADED"] if q else 0,
+            "files": q["ROWS_PRODUCED"] if q and q["QUERY_TYPE"] == "GET_FILES" else 0,
+            "lid": lindex.get((e.user, e.time))}
+
+
 def build_data() -> dict:
     logs = AuditLogs.load()
     findings = run_all(logs)
@@ -66,6 +77,8 @@ def build_data() -> dict:
             "tech": classify(q["QUERY_TEXT"])[1] if sid in tl.sessions else None,
         } for q in qs]
 
+    qindex = {(q["USER_NAME"], q["_ts"]): q for q in logs.queries}
+    lindex = {(r["USER_NAME"], r["_ts"]): r["EVENT_ID"] for r in logs.logins}
     return {
         "account": "EXAMPLECO",
         "counts": {"logins": len(logs.logins), "sessions": len(logs.sessions), "queries": len(logs.queries)},
@@ -73,8 +86,7 @@ def build_data() -> dict:
         "logins": logins,
         "queries": queries,
         "findings": [f.as_dict() for f in findings],
-        "timeline": [{"t": e.time.isoformat(), "phase": e.phase, "tech": e.technique, "src": e.source,
-                      "user": e.user, "ip": e.ip, "text": e.text} for e in tl.events],
+        "timeline": [timeline_event(e, qindex, lindex) for e in tl.events],
         "summary": {
             "users": tl.users, "ips": tl.attacker_ips, "sessions": tl.sessions,
             "first": tl.first.isoformat(), "last": tl.last_malicious.isoformat(),

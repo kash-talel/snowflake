@@ -137,6 +137,30 @@
     .arrow { transform: rotate(90deg); height: 26px; }
     .verdict { margin-left: 0; }
   }
+  .cardhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .btn { background: var(--critical); color: #fff; border: 0; border-radius: 8px; padding: 9px 16px; font: 650 14px var(--sans); cursor: pointer; white-space: nowrap; }
+  .btn:hover { filter: brightness(1.12); }
+  .btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+  .btn.stop { background: var(--surface-3); }
+  .ticker { display: none; grid-template-columns: 170px 1fr auto; gap: 14px; align-items: center; background: #04090d; border: 1px solid var(--axis); border-radius: 10px; padding: 10px 14px 8px; margin: 0 0 10px; }
+  .ticker.on { display: grid; }
+  .ticker .clock { font: 600 13px var(--mono); color: var(--text-secondary); }
+  .ticker .what { font: 13px/1.45 var(--mono); overflow-wrap: anywhere; min-height: 38px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+  .ticker .count { text-align: right; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .ticker .count b { display: block; font-size: 22px; line-height: 1.1; color: #ff8a8a; font-variant-numeric: tabular-nums; }
+  .ticker .count b.zero { color: #6fe08a; }
+  .ticker .prog { grid-column: 1 / -1; height: 3px; background: var(--grid); border-radius: 2px; overflow: hidden; }
+  .ticker .prog i { display: block; height: 100%; width: 0; background: var(--teal); transition: width .3s; }
+  #chart.replaying .mk { opacity: .14; }
+  #chart.replaying .mk.lit { opacity: 1; }
+  #chart.replaying .pulse, #chart.replaying .ann, #chart.replaying .sel-ring { display: none; }
+  .nowline { stroke: #ffffff; stroke-width: 1.2; opacity: .5; }
+  .nowring { fill: none; stroke: #ffffff; stroke-width: 2; }
+  .tl { position: relative; }
+  .tl.replaying li[data-k] { opacity: .25; }
+  .tl.replaying li.seen { opacity: 1; }
+  .tl li.now { background: rgba(63,167,201,.13); }
+  @media (max-width: 900px) { .ticker { grid-template-columns: 1fr; } .ticker .count { text-align: left; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -150,6 +174,7 @@
       <a href="https://github.com/kash-talel/snowflake">GitHub repository</a>
       <a href="https://github.com/kash-talel/snowflake/blob/main/report/report.pdf">Report (PDF)</a>
       <a href="https://github.com/kash-talel/snowflake/blob/main/presentation/snowflake_unc5537.pptx">Slides</a>
+      <a href="https://mitre-attack.github.io/attack-navigator/#layerURL=https%3A%2F%2Fkash-talel.github.io%2Fsnowflake%2Fattack%2Func5537_layer.json">ATT&amp;CK Navigator layer</a>
       <span style="color:var(--text-muted)">Mahdi Ghozzi &amp; Amal Karaoud</span>
     </div>
   </header>
@@ -169,8 +194,19 @@
   </section>
 
   <section class="card">
-    <h2>Every sign-in, by day and time of day</h2>
-    <p class="sub">Normal activity forms regular bands during business hours. Hover for details, click to investigate. Shaded columns are weekends.</p>
+    <div class="cardhead">
+      <div>
+        <h2>Every sign-in, by day and time of day</h2>
+        <p class="sub">Normal activity forms regular bands during business hours. Hover for details, click to investigate. Shaded columns are weekends.</p>
+      </div>
+      <button class="btn" id="btn-replay" type="button">▶ Replay the attack</button>
+    </div>
+    <div class="ticker" id="ticker" aria-live="polite">
+      <div class="clock" id="tk-clock"></div>
+      <div class="what" id="tk-what"></div>
+      <div class="count"><b id="tk-rows">0</b>rows out · <span id="tk-files">0</span> files</div>
+      <div class="prog"><i id="tk-prog"></i></div>
+    </div>
     <div class="legend" id="legend"></div>
     <svg id="chart" viewBox="0 0 1000 400" role="img" aria-label="Scatter plot of all sign-ins by day and hour; two flagged attacker logins stand out at night"></svg>
     <details>
@@ -286,7 +322,7 @@ function drawChart() {
     if (k === "stopped" || (k === "flagged")) {
       const p = el("circle", { cx: x, cy: y, r: 7, class: "pulse" + (k === "flagged" ? " bad" : "") });
     }
-    svg.appendChild(mark(k, x, y));
+    const mg = mark(k, x, y); mg.setAttribute("data-id", l.id); svg.appendChild(mg);
     const hit = el("circle", { cx: x, cy: y, r: 11, class: "hit", tabindex: 0, role: "button", "aria-label": `${l.user} ${fmtTime(l.t)} ${LABEL[k]}` });
     hit.addEventListener("mousemove", (e) => tip(e, l));
     hit.addEventListener("mouseleave", () => ($("tip").style.opacity = 0));
@@ -316,7 +352,7 @@ function tip(e, l) {
 }
 
 // ------------------------------------------------------------------ drill-down
-function select(id) { state.sel = id; drawChart(); drawJoin(); drawTable(); }
+function select(id) { interrupt("Replay stopped to show the selected sign-in."); state.sel = id; drawChart(); drawJoin(); drawTable(); }
 function drawJoin() {
   const l = D.logins.find((x) => x.id === state.sel);
   const k = status(l);
@@ -347,7 +383,9 @@ function drawJoin() {
 function animateNumber(node, to, fmt) {
   const from = Number(node.dataset.v || 0); node.dataset.v = to;
   const start = performance.now(), dur = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650;
-  const step = (now) => { const p = dur ? Math.min(1, (now - start) / dur) : 1; const e = 1 - Math.pow(1 - p, 3);
+  const token = node._anim = {};   // a newer animation or a direct write (setKpi) cancels this one
+  const step = (now) => { if (node._anim !== token) return;
+    const p = dur ? Math.min(1, (now - start) / dur) : 1; const e = 1 - Math.pow(1 - p, 3);
     node.textContent = fmt(Math.round(from + (to - from) * e)); if (p < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
@@ -372,7 +410,7 @@ function drawKpis() {
   else {
     const cost = D.logins.filter((l) => status(l) === "tradeoff").length;
     v.className = "verdict ok";
-    v.textContent = `Both attacker sign-ins rejected · 0 rows leave the account` + (cost ? ` · ${cost} legitimate sign-ins need fixing first` : "");
+    v.textContent = `Attacker rejected · 0 rows out` + (cost ? ` · cost: ${cost} legitimate sign-ins to fix` : "");
   }
 }
 
@@ -395,21 +433,103 @@ function drawFindings() {
     li.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   });
 }
-function drawTimeline() {
+const ATTACK = ["Initial access", "Discovery", "Collection", "Staging", "Exfiltration"];
+// the attacker sign-in an event belongs to (null for failed logins, response and blocked events)
+function ownerLogin(e) {
+  if (!ATTACK.includes(e.phase)) return null;
   const att = D.logins.filter((l) => l.ok && l.attacker).sort((a, b) => a.t.localeCompare(b.t));
-  const owner = (e) => att.filter((l) => l.ip === e.ip && l.t.slice(0, 19) <= e.t.slice(0, 19)).pop();
+  return att.filter((l) => l.ip === e.ip && l.t.slice(0, 19) <= e.t.slice(0, 19)).pop() || null;
+}
+function drawTimeline() {
   let day = "", html = "";
-  for (const e of D.timeline) {
+  D.timeline.forEach((e, k) => {
     const d = fmtTime(e.t).split(",")[0];
     if (d !== day) { day = d; html += `<li class="day">${esc(new Date(e.t).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }))}</li>`; }
-    const o = ["Initial access", "Discovery", "Collection", "Staging", "Exfiltration"].includes(e.phase) ? owner(e) : null;
+    const o = ownerLogin(e);
     const gone = o && !o.pol[policyKey()][0];
-    html += `<li class="${gone ? "ghost" : ""}"><div class="when">${esc(e.t.slice(11, 19))} UTC</div><div>
+    html += `<li data-k="${k}" class="${gone ? "ghost" : ""}"><div class="when">${esc(e.t.slice(11, 19))} UTC</div><div>
       <span class="chip ph-${e.phase.replace(/ /g, "-")}">${esc(e.phase)}</span><span style="color:var(--text-secondary)">${esc(e.user)} · ${esc(e.ip)}</span>
       <div class="txt">${esc(e.text)}</div>${e.tech ? `<div class="tech">${esc(e.tech)}</div>` : ""}</div></li>`;
-  }
+  });
   $("timeline").innerHTML = html;
 }
+
+// ------------------------------------------------------------------ replay
+// Steps through the reconstructed timeline in order. Under a what-if policy the
+// attacker's sign-in is rejected, and everything that session did is skipped.
+const replay = { timer: null };
+const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function svgAdd(tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); $("chart").appendChild(e); return e; }
+function stopReplay() {
+  clearTimeout(replay.timer); replay.timer = null;
+  $("chart").classList.remove("replaying"); $("timeline").classList.remove("replaying");
+  $("chart").querySelectorAll(".nowline, .nowring").forEach((n) => n.remove());
+  $("btn-replay").textContent = "▶ Replay the attack"; $("btn-replay").classList.remove("stop");
+}
+function interrupt(msg) { if (!replay.timer) return; stopReplay(); render(); $("tk-what").innerHTML = msg; }
+function setKpi(id, value) { const v = $(id).querySelector(".v"); v._anim = null; v.textContent = fmtN(value); v.dataset.v = value; $(id).className = "kpi" + (value ? " bad" : ""); }
+function tick(t, html, rows, files, p) {
+  $("tk-clock").textContent = fmtTime(t) + " UTC";
+  $("tk-what").innerHTML = html;
+  $("tk-rows").textContent = fmtN(rows); $("tk-rows").className = rows ? "" : "zero";
+  $("tk-files").textContent = files;
+  $("tk-prog").style.width = (p * 100).toFixed(1) + "%";
+}
+function startReplay() {
+  stopReplay(); drawChart(); drawTimeline();
+  const svg = $("chart"), tl = $("timeline"), evs = D.timeline, pk = policyKey();
+  svg.classList.add("replaying"); tl.classList.add("replaying"); $("ticker").classList.add("on");
+  $("btn-replay").textContent = "■ Stop"; $("btn-replay").classList.add("stop");
+  setKpi("k-rows", 0); setKpi("k-files", 0);
+  const line = svgAdd("line", { class: "nowline", y1: M.t, y2: H - M.b, x1: -10, x2: -10 });
+  const ring = svgAdd("circle", { class: "nowring", r: 12, cx: -50, cy: -50 });
+  let i = 0, rows = 0, files = 0, prev = null, gapShown = false;
+  const light = (id) => id && svg.querySelector(`.mk[data-id="${id}"]`)?.classList.add("lit");
+  const step = () => {
+    if (i >= evs.length) return finish(rows, files);
+    const e = evs[i], o = ownerLogin(e), blocked = o && !o.pol[pk][0], isLogin = o && e.lid === o.id;
+    if (blocked && !isLogin) { i++; return step(); }           // this statement never ran under the policy
+    const gap = prev ? new Date(e.t) - new Date(prev.t) : 0;
+    if (gap > 2 * 36e5 && !gapShown) {
+      gapShown = true;
+      const h = Math.round(gap / 36e5);
+      tick(e.t, `<span style="color:var(--text-muted)">⏩ ${h >= 48 ? Math.round(h / 24) + " days" : h + " hours"} later…</span>`, rows, files, i / evs.length);
+      line.setAttribute("x1", X(e.t)); line.setAttribute("x2", X(e.t));
+      replay.timer = setTimeout(step, 900); return;
+    }
+    gapShown = false;
+    const x = X(e.t), y = Y(hourOf(e.t));
+    line.setAttribute("x1", x); line.setAttribute("x2", x);
+    ring.setAttribute("cx", x); ring.setAttribute("cy", y);
+    ring.style.stroke = blocked ? "var(--good)" : e.unl || e.files ? "var(--critical)" : "#ffffff";
+    light(e.lid); light(o && o.id);
+    if (!blocked) { rows += e.unl; files += e.files; }
+    const chip = (p) => `<span class="chip ph-${p.replace(/ /g, "-")}">${esc(p)}</span>`;
+    const html = blocked
+      ? `${chip("Blocked")}<b style="color:#7fe596">${esc(e.user)} rejected at sign-in: ${esc(o.pol[pk][1])}.</b> The session never exists.`
+      : `${chip(e.phase)}${esc(e.text)}${e.unl ? ` <b style="color:#ff9a9a">+${fmtN(e.unl)} rows</b>` : ""}${e.files ? ` <b style="color:#ff9a9a">+${e.files} files out</b>` : ""}`;
+    tick(e.t, html, rows, files, (i + 1) / evs.length);
+    setKpi("k-rows", rows); setKpi("k-files", files);
+    tl.querySelectorAll("li.now").forEach((n) => n.classList.remove("now"));
+    const li = tl.querySelector(`li[data-k="${i}"]`);
+    if (li) { li.classList.add("seen", "now"); tl.scrollTo({ top: li.offsetTop - tl.clientHeight / 3, behavior: reduceMotion() ? "auto" : "smooth" }); }
+    const next = evs[i + 1];
+    prev = e; i++;
+    replay.timer = setTimeout(step, blocked ? 2400 : e.unl || e.files ? 1300 : next && next.phase === e.phase ? 650 : 1000);
+  };
+  const finish = (rows, files) => {
+    stopReplay(); render();
+    const done = rows
+      ? `<b>Replay done:</b>&nbsp;${fmtN(rows)} rows and ${files} files left the account, all recorded in the logs. Now turn on <b>Enforce MFA</b> and replay again.`
+      : `<b style="color:#7fe596">Replay done: the attacker never got a session. 0 rows left the account.</b>`;
+    tick(D.timeline[D.timeline.length - 1].t, done, rows, files, 1);
+  };
+  replay.timer = setTimeout(step, 300);
+}
+$("btn-replay").addEventListener("click", () => {
+  if (replay.timer) interrupt("Replay stopped. Press <b>▶ Replay the attack</b> to start again.");
+  else startReplay();
+});
 function drawTable() {
   const only = $("only-odd").checked;
   const rows = D.logins.filter((l) => !only || status(l) !== "normal");
@@ -421,13 +541,16 @@ function drawTable() {
 
 function render() { legend(); drawChart(); drawKpis(); drawJoin(); drawTimeline(); drawTable(); }
 function syncHash() { const h = [state.mfa && "mfa", state.net && "net"].filter(Boolean).join(","); history.replaceState(null, "", h ? "#" + h : location.pathname + location.search); }
-$("sw-mfa").addEventListener("change", (e) => { state.mfa = e.target.checked; syncHash(); render(); });
-$("sw-net").addEventListener("change", (e) => { state.net = e.target.checked; syncHash(); render(); });
-// deep links: index.html#mfa,net opens with the policy switches on
-{ const h = location.hash.slice(1).split(","); state.mfa = $("sw-mfa").checked = h.includes("mfa"); state.net = $("sw-net").checked = h.includes("net"); }
+const POLICY_CHANGED = "Policy changed. Press <b>▶ Replay the attack</b> to run it against the new configuration.";
+$("sw-mfa").addEventListener("change", (e) => { state.mfa = e.target.checked; syncHash(); interrupt(POLICY_CHANGED); render(); });
+$("sw-net").addEventListener("change", (e) => { state.net = e.target.checked; syncHash(); interrupt(POLICY_CHANGED); render(); });
+// deep links: index.html#mfa,net opens with the policy switches on; #replay starts the replay
+const HASH = location.hash.slice(1).split(",");
+state.mfa = $("sw-mfa").checked = HASH.includes("mfa"); state.net = $("sw-net").checked = HASH.includes("net");
 $("only-odd").addEventListener("change", drawTable);
 state.sel = (D.logins.filter((l) => l.ok && l.attacker).pop() || D.logins[0]).id;
 drawFindings(); render();
+if (HASH.includes("replay")) startReplay();
 </script>
 </body>
 </html>

@@ -399,7 +399,7 @@ pres.addSection({ title: "Detection" });
   text(s, "run", [
     { text: "Run it: ", options: { bold: true } },
     { text: "python run_demo.py", options: { fontFace: MONO, color: HEX.accent1, bold: true } },
-    { text: "    45 tests  |  live dashboard: kash-talel.github.io/snowflake" },
+    { text: "    47 tests  |  live dashboard: kash-talel.github.io/snowflake" },
   ], { x: M + 2.95, y: 6.18, w: CW - 2.95, h: 0.35, fontSize: 14, color: C.text2 });
   s.addNotes(
     "To practise the investigation we built a small simulated Snowflake account: 171 sign-ins, 813 queries, six users over thirty days. " +
@@ -528,23 +528,27 @@ pres.addSection({ title: "Defense" });
     text(s, `lesson body ${i + 1}`, d, { x: M + 0.8, y: y + 0.44, w: 7.6, h: 0.42, fontSize: 15, color: C.accent6 });
   });
   card(s, "questions card", M + 8.9, 1.55, CW - 8.9, 4.75, HEX.dk2);
-  text(s, "questions", "Questions?", { x: M + 9.15, y: 1.85, w: CW - 9.4, h: 0.8, fontSize: 36, bold: true,
+  text(s, "questions", "Questions?", { x: M + 9.15, y: 1.7, w: CW - 9.4, h: 0.7, fontSize: 34, bold: true,
     color: C.background1, fontFace: THEME.headFontFace });
+  const qr = 1.7, qx = M + 8.9 + (CW - 8.9 - qr) / 2;
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { objectName: "qr frame", x: qx - 0.08, y: 2.47, w: qr + 0.16, h: qr + 0.16,
+    fill: { color: "FFFFFF" }, line: { color: "FFFFFF", width: 0 }, rectRadius: 0.08 });
+  s.addImage({ path: path.join(__dirname, "assets", "qr_dashboard.png"), x: qx, y: 2.55, w: qr, h: qr,
+    altText: "QR code linking to the live dashboard at kash-talel.github.io/snowflake",
+    hyperlink: { url: "https://kash-talel.github.io/snowflake/" } });
   text(s, "repo pointer", [
-    { text: "Try the dashboard:", options: { breakLine: true } },
-    { text: "kash-talel.github.io/snowflake", options: { bold: true, color: HEX.lt1, breakLine: true,
+    { text: "Scan: flip the MFA switch yourself", options: { breakLine: true } },
+    { text: "kash-talel.github.io/snowflake", options: { bold: true, color: HEX.lt1,
       hyperlink: { url: "https://kash-talel.github.io/snowflake/" } } },
-    { text: " ", options: { breakLine: true } },
-    { text: "Report, slides, lab and tests: github.com/kash-talel/snowflake", options: {} },
-  ], { x: M + 9.15, y: 2.85, w: CW - 9.4, h: 1.6, fontSize: 14, color: C.accent6 });
-  text(s, "sources", "Sources: Mandiant UNC5537 report (10 Jun 2024); Snowflake notice and IOCs (May to Jun 2024); CISA alert (3 Jun 2024); Snowflake MFA rollout docs.",
-    { x: M + 9.15, y: 4.6, w: CW - 9.4, h: 1.5, fontSize: 11, italic: true, color: C.accent6 });
+  ], { x: M + 9.15, y: 4.37, w: CW - 9.4, h: 0.62, fontSize: 13, color: C.accent6, align: "center" });
+  text(s, "sources", "Code and report: github.com/kash-talel/snowflake. Sources: Mandiant UNC5537 (10 Jun 2024); Snowflake notice and IOCs; CISA alert (3 Jun 2024).",
+    { x: M + 9.15, y: 5.12, w: CW - 9.4, h: 1.0, fontSize: 10.5, italic: true, color: C.accent6 });
   s.addNotes(
     "To conclude, five lessons. First, MFA for every human sign-in; on its own it would have stopped this campaign, and Snowflake has since made it mandatory. " +
     "Second, restrict where sign-ins can come from, as an independent layer. Third, no passwords for machine accounts. " +
     "Fourth, infostealers are a cloud identity problem: rotate credentials and control the devices, including contractors', that hold access. " +
     "And fifth, for this course: the whole attack was in the logs. With a few joins and simple rules you can rebuild it, and better, alert on it. " +
-    "Thank you. We are happy to take questions."
+    "If you want to try it yourself, scan the code: it opens our dashboard, and the MFA switch rejects the attacker's logins live. Thank you. We are happy to take questions."
   );
 }
 

@@ -45,6 +45,25 @@ def test_dashboard_is_self_contained(page):
     assert "fetch(" not in page and "XMLHttpRequest" not in page
 
 
+def test_dashboard_replay_adds_up_to_the_stolen_data(data):
+    events = data["timeline"]
+    assert sum(e["unl"] for e in events) == 1_284_512 + 6_902_337 + 803_190
+    assert sum(e["files"] for e in events) == 24
+    attacker_logins = {l["id"] for l in data["logins"] if l["attacker"]}
+    assert {e["lid"] for e in events if e["lid"]} <= attacker_logins
+
+
+def test_attack_layer_matches_the_report():
+    layer = json.loads((ROOT / "docs" / "attack" / "unc5537_layer.json").read_text("utf-8"))
+    section = (ROOT / "report" / "report.md").read_text("utf-8").split("## 4.")[1].split("\n## ")[0]
+    in_report = re.findall(r"^\|[^|]+\|\s*(T\d{4}(?:\.\d{3})?)\s", section, re.M)
+    assert [t["techniqueID"] for t in layer["techniques"]] == in_report
+    assert len(in_report) == 15
+    assert layer["domain"] == "enterprise-attack"
+    for t in layer["techniques"]:
+        assert re.fullmatch(r"#[0-9a-f]{6}", t["color"]) and t["comment"]
+
+
 def test_report_figures_exist():
     md = (ROOT / "report" / "report.md").read_text("utf-8")
     figs = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", md)
