@@ -57,10 +57,16 @@ def test_attack_layer_matches_the_report():
     layer = json.loads((ROOT / "docs" / "attack" / "unc5537_layer.json").read_text("utf-8"))
     section = (ROOT / "report" / "report.md").read_text("utf-8").split("## 4.")[1].split("\n## ")[0]
     in_report = re.findall(r"^\|[^|]+\|\s*(T\d{4}(?:\.\d{3})?)\s", section, re.M)
-    assert [t["techniqueID"] for t in layer["techniques"]] == in_report
+    mapped = [t for t in layer["techniques"] if "color" in t]
+    assert [t["techniqueID"] for t in mapped] == in_report
     assert len(in_report) == 15
     assert layer["domain"] == "enterprise-attack"
-    for t in layer["techniques"]:
+    # every sub-technique's parent is listed and expanded, so the Navigator shows it
+    listed = {t["techniqueID"]: t for t in layer["techniques"]}
+    for tid in in_report:
+        if "." in tid:
+            assert listed[tid.split(".")[0]]["showSubtechniques"]
+    for t in mapped:
         assert re.fullmatch(r"#[0-9a-f]{6}", t["color"]) and t["comment"]
 
 

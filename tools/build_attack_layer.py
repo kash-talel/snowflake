@@ -61,10 +61,18 @@ def techniques_from_report() -> list[dict]:
     return rows
 
 
+def with_expanded_parents(rows: list[dict]) -> list[dict]:
+    """The Navigator only expands a parent technique that is itself listed with
+    showSubtechniques, so add each sub-technique's parent (uncoloured)."""
+    listed = {r["techniqueID"] for r in rows}
+    parents = sorted({r["techniqueID"].split(".")[0] for r in rows if "." in r["techniqueID"]} - listed)
+    return rows + [{"techniqueID": p, "enabled": True, "showSubtechniques": True} for p in parents]
+
+
 def build() -> dict:
     return {
         "name": "UNC5537: Snowflake customer data theft (2024)",
-        "versions": {"attack": "20", "navigator": "5.1.0", "layer": "4.5"},
+        "versions": {"attack": "20", "navigator": "5.3.2", "layer": "4.5"},
         "domain": "enterprise-attack",
         "description": "Techniques used by UNC5537 against Snowflake customer accounts (Mandiant, 10 June 2024), "
                        "as mapped in the DS project report by Mahdi Ghozzi & Amal Karaoud. "
@@ -73,7 +81,7 @@ def build() -> dict:
         "sorting": 0,
         "layout": {"layout": "side", "showName": True, "showID": True, "aggregateFunction": "max"},
         "hideDisabled": False,
-        "techniques": techniques_from_report(),
+        "techniques": with_expanded_parents(techniques_from_report()),
         "gradient": {"colors": ["#ffffff", IN_LOGS], "minValue": 0, "maxValue": 2},
         "legendItems": [
             {"label": "Seen in Snowflake logs, detected in our lab", "color": IN_LOGS},
@@ -89,7 +97,8 @@ def main() -> int:
     layer = build()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(layer, indent=2) + "\n", encoding="utf-8", newline="\n")
-    n = len(layer["techniques"]); seen = sum(t["score"] == 2 for t in layer["techniques"])
+    mapped = [t for t in layer["techniques"] if "score" in t]
+    n = len(mapped); seen = sum(t["score"] == 2 for t in mapped)
     print(f"  wrote {OUT.relative_to(ROOT).as_posix()} ({n} techniques, {seen} visible in the logs)")
     print(f"  open: {NAVIGATOR_URL}")
     return 0

@@ -2,7 +2,7 @@
   "name": "UNC5537: Snowflake customer data theft (2024)",
   "versions": {
     "attack": "20",
-    "navigator": "5.1.0",
+    "navigator": "5.3.2",
     "layer": "4.5"
   },
   "domain": "enterprise-attack",
@@ -135,6 +135,46 @@
       "comment": "Impact: Extortion demands and sale of data on forums. Happens outside the victim's Snowflake account.",
       "enabled": true,
       "showSubtechniques": false
+    },
+    {
+      "techniqueID": "T1069",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1074",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1078",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1087",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1110",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1555",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1583",
+      "enabled": true,
+      "showSubtechniques": true
+    },
+    {
+      "techniqueID": "T1588",
+      "enabled": true,
+      "showSubtechniques": true
     }
   ],
   "gradient": {
