@@ -120,6 +120,8 @@ The mapping is ours, built from the behaviours Mandiant and Snowflake describe (
 
 Mitigations used later in this report: **M1032** Multi-factor Authentication, **M1035** Limit Access to Resource Over Network, **M1026** Privileged Account Management, **M1027** Password Policies, **M1047** Audit.
 
+The same mapping is published as a MITRE ATT&CK Navigator layer ([open it in the Navigator](https://mitre-attack.github.io/attack-navigator/#layerURL=https%3A%2F%2Fkash-talel.github.io%2Fsnowflake%2Fattack%2Func5537_layer.json); file `docs/attack/unc5537_layer.json`, checked against ATT&CK v20.1). Red marks the 12 techniques that appear in the victim's own Snowflake logs and that our lab detects. Grey marks the 3 that happen outside the account and leave no trace there: harvesting passwords from browsers, renting VPS infrastructure, and the extortion itself.
+
 ## 5. Forensic and detection analysis
 
 ### 5.1 Which logs tell the story

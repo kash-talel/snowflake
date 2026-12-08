@@ -99,6 +99,7 @@ def inline(text: str) -> str:
 
     s = escape(re.sub(r"`([^`]+)`", stash, text))
     s = re.sub(r"&lt;(https?://[^&]+)&gt;", r'<link href="\1" color="#1F6F8B">\1</link>', s)
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<link href="\2" color="#1F6F8B"><u>\1</u></link>', s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
     s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<i>\1</i>", s)
     return re.sub(r"\x00(\d+)\x00", lambda m: codes[int(m.group(1))], s)

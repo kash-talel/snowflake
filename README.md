@@ -1,12 +1,18 @@
 # Snowflake 2024 (UNC5537): investigation and trace analysis
 
+[![tests](https://github.com/kash-talel/snowflake/actions/workflows/tests.yml/badge.svg)](https://github.com/kash-talel/snowflake/actions/workflows/tests.yml)
+[![live dashboard](https://img.shields.io/badge/live-dashboard-1F6F8B)](https://kash-talel.github.io/snowflake/)
+[![ATT&CK Navigator](https://img.shields.io/badge/ATT%26CK-Navigator%20layer-C8102E)](https://mitre-attack.github.io/attack-navigator/#layerURL=https%3A%2F%2Fkash-talel.github.io%2Fsnowflake%2Fattack%2Func5537_layer.json)
+
 Cybersecurity DS project by **Mahdi Ghozzi & Amal Karaoud** (December 2026).
 
 In 2024 the threat actor **UNC5537** logged in to about 165 organisations' Snowflake accounts. It used passwords stolen by infostealer malware, and the accounts had no MFA and no network policy. The actor then ran `SHOW TABLES → CREATE TEMPORARY STAGE → COPY INTO → GET` to steal their data. This project documents the attack and shows how it is **reconstructed and detected from Snowflake's authentication and query logs**.
 
 ### 🔎 [Open the interactive forensic dashboard](https://kash-talel.github.io/snowflake/)
 
-Click any sign-in to follow the join `LOGIN_HISTORY → SESSIONS → QUERY_HISTORY`, then flip **Enforce MFA** and **Network policy** to watch the attacker's logins get rejected and the stolen rows drop to zero ([open it with both switches on](https://kash-talel.github.io/snowflake/#mfa,net)).
+Press **▶ Replay the attack** to watch it unfold event by event: failed logins, the `rapeflake` sign-in, recon, `CREATE STAGE`, `COPY INTO`, `GET`, while the stolen-rows counter climbs to 8,990,039. Then flip **Enforce MFA** or **Network policy** and replay it again: the attacker is rejected at sign-in and nothing leaves the account. Click any sign-in to follow the forensic join `LOGIN_HISTORY → SESSIONS → QUERY_HISTORY`.
+
+Direct links: [replay as it happened](https://kash-talel.github.io/snowflake/#replay) · [replay with MFA enforced](https://kash-talel.github.io/snowflake/#mfa,replay) · [ATT&CK techniques in MITRE's Navigator](https://mitre-attack.github.io/attack-navigator/#layerURL=https%3A%2F%2Fkash-talel.github.io%2Fsnowflake%2Fattack%2Func5537_layer.json)
 
 <p align="center">
   <a href="https://kash-talel.github.io/snowflake/"><img src="docs/img/dashboard.png" alt="Interactive dashboard: KPI tiles (4 days 6 hours exposure, 8,990,039 rows unloaded, 24 files exfiltrated), what-if switches for MFA and network policy, and a chart of every sign-in by day and hour where the attacker's two night-time logins stand out" width="100%"></a>
@@ -116,10 +122,12 @@ For a **real** Snowflake account, the equivalent hunting queries and the mitigat
 
 ```bash
 pip install pytest
-python -m pytest           # 45 tests
+python -m pytest           # 47 tests
 ```
 
-The tests check that each rule fires on the attacker's rows and stays quiet on the look-alike benign activity: a travelling analyst with MFA, a small legitimate temp-stage export, a scheduled unload. They also check that the timeline phases come out in the right order, that the SQL hunts agree with the Python rules, and that the policies reject the attacker while keeping legitimate users working. Finally, they check that the committed logs and `demo_output/demo_run.txt` match a fresh run, and that no code in the repo can open a network connection.
+The tests check that each rule fires on the attacker's rows and stays quiet on the look-alike benign activity: a travelling analyst with MFA, a small legitimate temp-stage export, a scheduled unload. They also check that the timeline phases come out in the right order, that the SQL hunts agree with the Python rules, and that the policies reject the attacker while keeping legitimate users working. Finally, they check that the committed logs and `demo_output/demo_run.txt` match a fresh run, that the dashboard and the ATT&CK layer agree with the logs and the report, that no published file contains a local machine path, and that no code in the repo can open a network connection.
+
+GitHub Actions runs the suite on every push (Python 3.10 and 3.13) and also regenerates the logs, the dashboard and the ATT&CK layer, failing if they differ from what is committed: [`.github/workflows/tests.yml`](.github/workflows/tests.yml).
 
 ## Rebuilding the documents
 
@@ -130,6 +138,8 @@ pip install pillow && python tools/record_demo.py             # demo_output/demo
 python tools/build_previews.py                                 # docs/img/*.png (README previews)
 pip install matplotlib && python tools/build_figures.py       # report/figures/*.png (then rebuild the PDF)
 python tools/build_dashboard.py                                # docs/index.html (interactive dashboard)
+python tools/build_attack_layer.py                             # docs/attack/unc5537_layer.json (from the report's ATT&CK table)
+pip install segno && python tools/build_qr.py                 # presentation/assets/qr_dashboard.png (closing slide)
 ```
 
 ## Scope and safety
@@ -140,12 +150,14 @@ This is a **descriptive and defensive** project. The attacker's actions exist on
 
 ```
 report/          report.md, report.pdf, build_pdf.py, figures/
-presentation/    snowflake_unc5537.pptx, speaker_notes.md, build_deck.js (+ apply_theme.js)
+presentation/    snowflake_unc5537.pptx, speaker_notes.md, build_deck.js (+ apply_theme.js), assets/ (QR code)
 lab/             generate_logs.py, data/*.jsonl, policy_sim.py, policies/*.json
 detection/       logs.py (load + join), rules.py (SF-01..05), timeline.py, hunt_sql.py, cli.py
                  sql/sqlite/ (demo hunts), sql/snowflake/ (production hunts + mitigations)
-tools/           record_demo.py, build_figures.py, build_dashboard.py (+ template), build_previews.py, render_slides.py
-docs/            index.html (interactive dashboard, GitHub Pages), img/ (README previews)
+tools/           record_demo.py, build_figures.py, build_dashboard.py (+ template), build_attack_layer.py,
+                 build_qr.py, build_previews.py, render_slides.py
+docs/            index.html (interactive dashboard, GitHub Pages), attack/ (ATT&CK Navigator layer), img/ (README previews)
+.github/         workflows/tests.yml (CI)
 tests/           pytest suite
 demo_output/     demo_run.txt (captured terminal output), demo.gif (recording)
 run_demo.py      one-command demo

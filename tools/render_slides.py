@@ -199,8 +199,13 @@ def render(path, outdir):
                 continue
             box = (px(sh.left), px(sh.top), px(sh.width), px(sh.height))
             x, y, w, h = box
+            if sh.shape_type is not None and "PICTURE" in str(sh.shape_type):
+                import io
+                pic = Image.open(io.BytesIO(sh.image.blob)).convert("RGBA").resize((round(w), round(h)), Image.LANCZOS)
+                img.paste(pic, (round(x), round(y)), pic)
+                continue
             spPr = el.find("p:spPr", NS)
-            geom = spPr.find("a:prstGeom", NS).get("prst") if spPr is not None and spPr.find("a:prstGeom", NS) is not None else None
+            geom =spPr.find("a:prstGeom", NS).get("prst") if spPr is not None and spPr.find("a:prstGeom", NS) is not None else None
             if sh.shape_type is not None and "TABLE" in str(sh.shape_type):
                 tbl = sh.table
                 cy = y

@@ -1,0 +1,99 @@
+"""MITRE ATT&CK Navigator layer for the techniques in the report (section 4).
+
+    python tools/build_attack_layer.py
+
+The technique list is read from the table in report/report.md, so the layer and
+the report cannot drift apart. The layer is published with the dashboard on
+GitHub Pages and opens in MITRE's hosted Navigator via NAVIGATOR_URL.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+from urllib.parse import quote
+
+ROOT = Path(__file__).resolve().parent.parent
+REPORT = ROOT / "report" / "report.md"
+OUT = ROOT / "docs" / "attack" / "unc5537_layer.json"
+LAYER_URL = "https://kash-talel.github.io/snowflake/attack/unc5537_layer.json"
+NAVIGATOR_URL = "https://mitre-attack.github.io/attack-navigator/#layerURL=" + quote(LAYER_URL, safe="")
+
+# Which of our rules (detection/rules.py) sees each technique in Snowflake's own logs.
+# Techniques missing here happen outside the victim's account and leave no trace there.
+DETECTED_BY = {
+    "T1078.004": "SF-02 no-MFA login from unusual IP, SF-03 password-only accounts",
+    "T1110.004": "SF-02 escalates when failed logins precede the success",
+    "T1090": "SF-02 source IP outside the 7-day baseline",
+    "T1588.002": "SF-01 client application (rapeflake, DBeaver_DBeaverUltimate)",
+    "T1033": "SF-01 (FROSTBITE session) and the timeline's recon phase",
+    "T1087.004": "Timeline recon phase (SHOW USERS in the flagged session)",
+    "T1069.003": "Timeline recon phase (SHOW GRANTS in the flagged session)",
+    "T1619": "Timeline recon phase (SHOW TABLES in the flagged session)",
+    "T1213": "SF-04 sample reads before the unload",
+    "T1074.002": "SF-04 CREATE TEMPORARY STAGE + COPY INTO",
+    "T1560": "SF-04 compressed unload",
+    "T1567": "SF-04 GET from the stage",
+}
+IN_LOGS, OUTSIDE = "#c8102e", "#9fb1be"
+
+
+def techniques_from_report() -> list[dict]:
+    section = REPORT.read_text("utf-8").split("## 4.")[1].split("\n## ")[0]
+    rows = []
+    for line in section.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) != 3 or not (m := re.match(r"(T\d{4}(?:\.\d{3})?)\s+(.*)", cells[1])):
+            continue
+        tid, name = m.groups()
+        evidence = re.sub(r"[`*]", "", cells[2])
+        rule = DETECTED_BY.get(tid)
+        rows.append({
+            "techniqueID": tid,
+            "color": IN_LOGS if rule else OUTSIDE,
+            "score": 2 if rule else 1,
+            "comment": f"{cells[0]}: {evidence}." + (f" Detected in our lab by {rule}." if rule
+                                                      else " Happens outside the victim's Snowflake account."),
+            "enabled": True,
+            "showSubtechniques": "." in tid,
+        })
+    return rows
+
+
+def build() -> dict:
+    return {
+        "name": "UNC5537: Snowflake customer data theft (2024)",
+        "versions": {"attack": "20", "navigator": "5.1.0", "layer": "4.5"},
+        "domain": "enterprise-attack",
+        "description": "Techniques used by UNC5537 against Snowflake customer accounts (Mandiant, 10 June 2024), "
+                       "as mapped in the DS project report by Mahdi Ghozzi & Amal Karaoud. "
+                       "Red: visible in the victim's Snowflake audit logs and detected in our lab. "
+                       "Grey: happens outside the account.",
+        "sorting": 0,
+        "layout": {"layout": "side", "showName": True, "showID": True, "aggregateFunction": "max"},
+        "hideDisabled": False,
+        "techniques": techniques_from_report(),
+        "gradient": {"colors": ["#ffffff", IN_LOGS], "minValue": 0, "maxValue": 2},
+        "legendItems": [
+            {"label": "Seen in Snowflake logs, detected in our lab", "color": IN_LOGS},
+            {"label": "Outside the victim's account (no log trace)", "color": OUTSIDE},
+        ],
+        "showTacticRowBackground": True,
+        "tacticRowBackground": "#0b1f2e",
+        "selectTechniquesAcrossTactics": True,
+    }
+
+
+def main() -> int:
+    layer = build()
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(layer, indent=2) + "\n", encoding="utf-8", newline="\n")
+    n = len(layer["techniques"]); seen = sum(t["score"] == 2 for t in layer["techniques"])
+    print(f"  wrote {OUT.relative_to(ROOT).as_posix()} ({n} techniques, {seen} visible in the logs)")
+    print(f"  open: {NAVIGATOR_URL}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
